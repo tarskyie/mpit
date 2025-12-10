@@ -1,0 +1,156 @@
+﻿@page "/cart"
+@inject Blazored.LocalStorage.ILocalStorageService localStorageService
+@inject ProductsOrdersMgr productsOrdersMgr
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@using next_imm_news
+
+<h3>🛒 Корзина покупок</h3>
+
+@statusText
+@if (cart != null && cart.CartItems?.Count > 0)
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Товар</th>
+                <th>Цена</th>
+                <th>Количество</th>
+                <th>Сумма</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in cart.CartItems)
+            {
+                <tr>
+                    <td>@item.Product.Title</td>
+                    <td>@item.Product.Price.ToString("C")</td>
+                    <td>
+                        <input type="number" min="1" value="@item.Quantity"
+                               @onchange="async e => await UpdateQuantity(item, e)" />
+                    </td>
+                    <td>@item.Subtotal.ToString("C")</td>
+                    <td>
+                        <button class="btn btn-danger" @onclick="() => RemoveItem(item.Id)">Удалить</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="mt-3">
+        <strong>Итого: @cart.TotalPrice.ToString("C")</strong>
+        <p>Всего товаров: @cart.ItemCount</p>
+        <button class="btn btn-primary">Оформить заказ</button>
+    </div>
+}
+else
+{
+    <p>Корзина пуста. P</p>
+}
+
+@code {
+    private string statusText;
+    private UserCartDto? cart;
+
+    protected override async Task OnInitializedAsync()
+    {
+        string? token = await localStorageService.GetItemAsync<string>("accessToken");
+        if (token == null)
+        {
+            statusText = "Вы не авторизованы.";
+        }
+        else
+        {
+            try
+            {
+                var json = await productsOrdersMgr.GetCart(token);
+                cart = JsonSerializer.Deserialize<UserCartDto>(json);
+                statusText = json;
+            }
+            catch (Exception ex)
+            {
+                statusText = ex.Message;
+            }
+        }
+    }
+
+    private async Task UpdateQuantity(CartItemDto item, ChangeEventArgs e)
+    {
+        string? token = await localStorageService.GetItemAsync<string>("accessToken");
+        if (int.TryParse(e.Value?.ToString(), out int newQty))
+        {
+            item.Quantity = newQty;
+            // Call API to update
+            statusText = await productsOrdersMgr.UpdateCartItem(token, item);
+            // Refresh cart
+            await RefreshCart();
+        }
+    }
+
+    private async Task RemoveItem(int itemId)
+    {
+        string? token = await localStorageService.GetItemAsync<string>("accessToken");
+        statusText = await productsOrdersMgr.RemoveCartItem(token, itemId);
+        await RefreshCart();
+    }
+
+    private async Task RefreshCart()
+    {
+        string? token = await localStorageService.GetItemAsync<string>("accessToken");
+        if (token != null)
+        {
+            var json = await productsOrdersMgr.GetCart(token);
+            cart = JsonSerializer.Deserialize<UserCartDto>(json);
+            StateHasChanged();
+        }
+    }
+
+    public class UserCartDto
+    {
+        [JsonPropertyName("id")]
+        public int Id { get; set; }
+
+        [JsonPropertyName("user")]
+        public int User { get; set; }
+
+        [JsonPropertyName("items")]
+        public List<CartItemDto> CartItems { get; set; }
+
+        [JsonPropertyName("total_price")]
+        public decimal TotalPrice { get; set; } // Changed from float to decimal
+
+        [JsonPropertyName("items_count")]
+        public int ItemCount { get; set; }
+
+        [JsonPropertyName("created_at")]
+        public string CreatedAt { get; set; }
+
+        [JsonPropertyName("updated_at")]
+        public string UpdatedAt { get; set; }
+    }
+
+    public class ProductDto
+    {
+        [JsonPropertyName("id")]
+        public int Id { get; set; }
+
+        [JsonPropertyName("title")]
+        public string Title { get; set; }
+
+        [JsonPropertyName("image")]
+        public string Image { get; set; }
+
+        [JsonPropertyName("group")]
+        public string Group { get; set; }
+
+        [JsonPropertyName("price")]
+        public decimal Price { get; set; } // Should be decimal, not float/int
+
+        [JsonPropertyName("author")]
+        public int Author { get; set; }
+    }
+
+    
+}

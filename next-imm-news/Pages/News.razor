@@ -1,0 +1,72 @@
+﻿@page "/news"
+@inject RequestSender requestSender
+@inject Blazored.LocalStorage.ISyncLocalStorageService syncLocalStorageService
+@using System.Text.Json
+@using System.Text.Json.Serialization
+
+<h3>Новости</h3>
+
+@statusText
+
+@if (posts != null)
+{
+    @foreach (PostDto item in posts)
+    {
+        <h4>@item.Title</h4>
+        <p>@item.Author @item.CreatedAt</p>
+        <div>
+            @item.Content
+        </div>
+    }
+}
+
+@code {
+    private string statusText;
+    private List<PostDto> posts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await NewFunc();
+    }
+
+    private async Task NewFunc()
+    {
+        string? token = syncLocalStorageService.GetItem<string>("accessToken");
+        if (token == null)
+        {
+            statusText = "Вы не авторизованы";
+            StateHasChanged();
+        }
+        else
+        {
+            
+            try
+            {
+                var res = await requestSender.FetchNews(key: token);
+                //statusText = res;
+                posts = JsonSerializer.Deserialize<List<PostDto>>(res);
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                statusText = "Возможно истек срок годности автороизации. Войдите заново.";
+                statusText += "\r\n" + ex.Message;
+                StateHasChanged();
+            }
+        }
+    }
+
+    public class PostDto
+    {
+        [JsonPropertyName("id")]
+        public int Id { get; set; }
+        [JsonPropertyName("title")]
+        public string Title { get; set; }
+        [JsonPropertyName("content")]
+        public string Content { get; set; }
+        [JsonPropertyName("created_at")]
+        public DateTime CreatedAt { get; set; }
+        [JsonPropertyName("author")]
+        public int Author { get; set; }
+    }
+}

@@ -1,0 +1,34 @@
+﻿@page "/login"
+@inject RequestSender requestSender
+@inject Blazored.LocalStorage.ILocalStorageService localStorageService
+
+<h3>Войти</h3>
+
+<input type="email" @bind-value="@email" />
+<input type="password" @bind-value="@password" />
+<button @onclick="handleSubmit">Войти</button><br />
+<NavLink href="/register">Создать новый профиль</NavLink>
+<p>@statusText</p>
+
+@code {
+    private string statusText = string.Empty;
+    private string password;
+    private string email;
+
+    private async Task handleSubmit()
+    {
+        await Task.Delay(10);
+        string res = await requestSender.RequestLogin(email, password);
+        //statusText = res;
+        if (res == "bad")
+        {
+            statusText = "Ошибка входа.";
+            StateHasChanged();
+            return;
+        }
+        await localStorageService.SetItemAsync("accessToken",res);
+        statusText = "Вход успешен.";
+        //statusText += "\r\n" + res;
+        StateHasChanged();
+    }
+}

@@ -1,0 +1,84 @@
+﻿@page "/videos"
+@inject RequestSender requestSender
+@inject Blazored.LocalStorage.ISyncLocalStorageService syncLocalStorageService
+@using System.Text.Json
+@using System.Text.Json.Serialization
+
+<h3>Видео</h3>
+
+@statusText
+
+@if (videos != null)
+{
+    @try
+    {
+        if (videos.Count() == 0)
+        {
+            <p>видео нет</p>
+        }
+        @foreach (VideoDto item in videos)
+        {
+            <h4>@item.Title</h4>
+            <p>@item.CreatedAt</p>
+            <div>
+                @item.Link
+            </div>
+        }
+    }
+    catch (Exception ex)
+    {
+        <p>@ex.Message</p>        
+    }
+    
+}
+
+@code {
+    private string statusText;
+    private List<VideoDto> videos;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await NewFunc();
+    }
+
+    private async Task NewFunc()
+    {
+        string? token = syncLocalStorageService.GetItem<string>("accessToken");
+        if (token == null)
+        {
+            statusText = "Вы не авторизованы";
+            StateHasChanged();
+        }
+        else
+        {
+            var res = await requestSender.FetchVideos();
+            try
+            {
+                //statusText = res;
+                videos = JsonSerializer.Deserialize<List<VideoDto>>(res);
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                statusText = ex.Message;
+                statusText += "\n" + res;
+            }
+            
+        }
+    }
+
+    public class VideoDto
+    {
+        [JsonPropertyName("id")]
+        public int Id { get; set; }
+        [JsonPropertyName("title")]
+        public string Title { get; set; }
+        [JsonPropertyName("link")]
+        public string Link { get; set; }
+        [JsonPropertyName("created_at")]
+        public DateTime CreatedAt { get; set; }
+        [JsonPropertyName("author")]
+        public int Author { get; set; }
+    }
+}
+

@@ -1,0 +1,57 @@
+﻿@page "/products"
+@inject ProductsOrdersMgr productsOrdersMgr;
+@inject Blazored.LocalStorage.ILocalStorageService localStorageService
+@using System.Text.Json.Serialization
+@using System.Threading.Tasks
+@using next_imm_news
+
+<h3>Наши продукты</h3>
+
+@statusText
+<ul>
+    @for (int i = 0; i < products.Count(); i++)
+    {
+        var item = products[i];
+        // ensure addedAmount has same length
+        if (addedAmount.Count <= i) addedAmount.Add(0);
+        <li><img src="@item.Image" height="40" />@item.Title | @item.Price руб/шт | <button @onclick="() => OnAdd(item.Id)">Добавить</button> </li>
+    }
+</ul>
+
+@code {
+    private string statusText;
+    private List<next_imm_news.ProductDto> products = new List<next_imm_news.ProductDto>();
+    private List<int> addedAmount = new List<int>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        string? token = await localStorageService.GetItemAsync<string>("accessToken");
+        var res = await productsOrdersMgr.GetProducts();
+        try
+        {
+            //statusText = res;
+            products = res;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            statusText += "\n" + ex.Message;
+            statusText += "\n" + res;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OnAdd(int id)
+    {
+        string? token = await localStorageService.GetItemAsync<string>("accessToken");
+        try
+        {
+            statusText = id.ToString();
+            statusText = await productsOrdersMgr.AddToCart(token, id);
+        }
+        catch (Exception ex)
+        {
+            statusText = "exception: " + ex.Message;
+        }
+    }
+}
