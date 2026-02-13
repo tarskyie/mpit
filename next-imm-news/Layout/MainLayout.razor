@@ -1,4 +1,9 @@
-﻿@inherits LayoutComponentBase
+﻿@using System.Net.Http
+@inject RequestSender requestSender
+@inject HttpClient Http
+@inject Blazored.LocalStorage.ILocalStorageService localStorageService
+@using System.Text.Json
+@inherits LayoutComponentBase
 <div class="page">
     <div class="sidebar">
         <NavMenu />
@@ -13,3 +18,50 @@
         </div>
     </main>
 </div>
+
+@code {
+    private string statusText;
+
+    protected override async Task OnInitializedAsync()
+    {
+        string refreshToken = await localStorageService.GetItemAsync<string>("refreshToken");
+        if (refreshToken == null)
+        {
+            return;
+        }
+
+        string url = $"{requestSender.url}/api/token/refresh/";
+
+        var payload = new Dictionary<string, string>
+        {
+            { "refresh", refreshToken }
+        };
+
+        var content = new FormUrlEncodedContent(payload);
+
+        try
+        {
+            var response = await Http.PostAsync(url, content);
+            if (response.IsSuccessStatusCode)
+            {
+                var responseContent = await response.Content.ReadAsStringAsync();
+                var jsonDoc = JsonDocument.Parse(responseContent);
+                var accessToken = jsonDoc.RootElement.GetProperty("access").GetString();
+                await localStorageService.SetItemAsync("accessToken", accessToken);
+                statusText = accessToken;
+            }
+            else
+            {
+                // Handle token refresh failure (e.g., log out the user)
+                await localStorageService.RemoveItemAsync("accessToken");
+                await localStorageService.RemoveItemAsync("refreshToken");
+            }
+        }
+        catch (Exception ex)
+        {
+            // Handle exceptions (e.g., network errors)
+            Console.WriteLine($"Error refreshing token: {ex.Message}");
+            statusText = ($"Error refreshing token: {ex.Message}");
+        }
+    }
+}

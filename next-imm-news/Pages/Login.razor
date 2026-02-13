@@ -20,15 +20,19 @@
         await Task.Delay(10);
         string res = await requestSender.RequestLogin(email, password);
         //statusText = res;
+        string accessToken, refreshToken;
+        accessToken = res.Split(",")[0];
+        refreshToken = res.Split(",")[1];
+
         if (res == "bad")
         {
             statusText = "Ошибка входа.";
             StateHasChanged();
             return;
         }
-        await localStorageService.SetItemAsync("accessToken",res);
-        statusText = "Вход успешен.";
-        //statusText += "\r\n" + res;
+        await localStorageService.SetItemAsync("accessToken",accessToken);
+        await localStorageService.SetItemAsync("refreshToken", refreshToken);
+        statusText = res;
         StateHasChanged();
     }
 }

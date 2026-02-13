@@ -1,0 +1,223 @@
+﻿@page "/profile"
+@using System.Net.Http
+@using System.Net.Http.Json
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@inject HttpClient Http
+@inject RequestSender requestSender
+@inject Blazored.LocalStorage.ISyncLocalStorageService syncLocalStorageService
+
+<h3>Личный кабинет</h3>
+
+<p>Username: @username</p>
+<p>Email: @email</p>
+<p>Role: @role</p>
+
+@if (role == "репетитор")
+{
+    <h4>Редактировать профиль репетитора</h4>
+
+    <input @bind-value="tutor.FirstName" @bind-value:event="oninput" placeholder="Имя" />
+    <input @bind-value="tutor.LastName" @bind-value:event="oninput" placeholder="Фамилия" />
+    <input @bind-value="subjectsInput" @bind-value:event="oninput" placeholder="Предметы" />
+}
+else
+{
+    <h4>Редактировать профиль ученика</h4>
+
+    <input @bind-value="student.FirstName" @bind-value:event="oninput" placeholder="Имя" />
+    <input @bind-value="student.LastName" @bind-value:event="oninput" placeholder="Фамилия" />
+    <input @bind-value="student.GradeLevel" @bind-value:event="oninput" placeholder="Класс" />
+}
+
+<button @onclick="SaveAsync">Сохранить</button>
+
+@statusText
+
+@code {
+    private string username, email, role;
+    private string statusText;
+    private bool isTutor = false;
+
+    private StudentProfileDto student = new StudentProfileDto();
+    private TutorProfileDto tutor = new TutorProfileDto();
+    private string subjectsInput;
+
+    protected override async Task OnInitializedAsync()
+    {
+        string usersMe, profileJson;
+
+        string url = requestSender.url;
+        var httpClient = new HttpClient();
+        string? token = syncLocalStorageService.GetItem<string>("accessToken");
+
+        if (token == null)
+        {
+            statusText = "Вы не авторизованы";
+            StateHasChanged();
+            return;
+        }
+
+        httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+        // detect role
+        var response = await httpClient.GetAsync(url + "/api/profile/tutor/is-tutor/");
+
+        if (response.IsSuccessStatusCode)
+        {
+            isTutor = true;
+            role = "репетитор";
+        }
+        else
+        {
+            isTutor = false;
+            role = "ученик";
+        }
+
+        // get user basic info
+        response = await httpClient.GetAsync(url + "/auth/users/me/");
+
+        if (response.IsSuccessStatusCode)
+        {
+            usersMe = await response.Content.ReadAsStringAsync();
+            var profile = JsonSerializer.Deserialize<ProfileDto>(usersMe, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+            username = profile.Username;
+            email = profile.Email;
+            statusText = "Загружен профиль";
+        }
+        else
+        {
+            statusText = "Ошибка получения данных профиля";
+            return;
+        }
+        StateHasChanged();
+        // get specific profile
+        if (!isTutor)
+        {
+            response = await httpClient.GetAsync(url + "/api/profile/student/");
+            if (response.IsSuccessStatusCode)
+            {
+                profileJson = await response.Content.ReadAsStringAsync();
+                student = JsonSerializer.Deserialize<StudentProfileDto>(profileJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new StudentProfileDto();
+            }
+            else
+            {
+                statusText = "Ошибка загрузки профиля ученика";
+            }
+        }
+        else
+        {
+            response = await httpClient.GetAsync(url + "/api/profile/tutor/");
+            if (response.IsSuccessStatusCode)
+            {
+                profileJson = await response.Content.ReadAsStringAsync();
+                tutor = JsonSerializer.Deserialize<TutorProfileDto>(profileJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new TutorProfileDto();
+                if (tutor.Subjects != null)
+                {
+                    subjectsInput = string.Join(", ", tutor.Subjects);
+                }
+            }
+            else
+            {
+                statusText = "Ошибка загрузки профиля репетитора";
+            }
+        }
+        StateHasChanged();
+    }
+
+    private async Task SaveAsync()
+    {
+        string url = requestSender.url;
+        var httpClient = new HttpClient();
+        string? token = syncLocalStorageService.GetItem<string>("accessToken");
+
+        if (token == null)
+        {
+            statusText = "Вы не авторизованы";
+            return;
+        }
+
+        httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+        if (isTutor)
+        {
+            var data = new Dictionary<string, object>();
+            if (!string.IsNullOrWhiteSpace(tutor.FirstName)) data["first_name"] = tutor.FirstName;
+            if (!string.IsNullOrWhiteSpace(tutor.LastName)) data["last_name"] = tutor.LastName;
+            if (!string.IsNullOrWhiteSpace(subjectsInput))
+            {
+                var subjects = subjectsInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                data["subjects"] = subjects;
+            }
+
+            var json = JsonSerializer.Serialize(data);
+            var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+            var response = await httpClient.PostAsync(url + "/api/profile/tutor/", content);
+            if (response.IsSuccessStatusCode)
+            {
+                statusText = "Профиль репетитора сохранён";
+            }
+            else
+            {
+                var err = await response.Content.ReadAsStringAsync();
+                statusText = "Ошибка сохранения: " + err;
+            }
+        }
+        else
+        {
+            var data = new Dictionary<string, object>();
+            if (!string.IsNullOrWhiteSpace(student.FirstName)) data["first_name"] = student.FirstName;
+            if (!string.IsNullOrWhiteSpace(student.LastName)) data["last_name"] = student.LastName;
+            if (!string.IsNullOrWhiteSpace(student.GradeLevel)) data["grade_level"] = student.GradeLevel;
+
+            var json = JsonSerializer.Serialize(data);
+            var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+            var response = await httpClient.PostAsync(url + "/api/profile/student/", content);
+            if (response.IsSuccessStatusCode)
+            {
+                statusText = "Профиль ученика сохранён";
+            }
+            else
+            {
+                var err = await response.Content.ReadAsStringAsync();
+                statusText = "Ошибка сохранения: " + err;
+            }
+        }
+    }
+
+    class ProfileDto
+    {
+        [JsonPropertyName("username")]
+        public string Username { get; set; }
+
+        [JsonPropertyName("email")]
+        public string Email { get; set; }
+    }
+
+    class StudentProfileDto
+    {
+        [JsonPropertyName("first_name")]
+        public string FirstName { get; set; }
+
+        [JsonPropertyName("last_name")]
+        public string LastName { get; set; }
+
+        [JsonPropertyName("grade_level")]
+        public string GradeLevel { get; set; }
+    }
+
+    class TutorProfileDto
+    {
+        [JsonPropertyName("first_name")]
+        public string FirstName { get; set; }
+
+        [JsonPropertyName("last_name")]
+        public string LastName { get; set; }
+
+        [JsonPropertyName("subjects")]
+        public List<string> Subjects { get; set; }
+    }
+}

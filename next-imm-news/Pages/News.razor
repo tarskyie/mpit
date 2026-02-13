@@ -40,19 +40,8 @@
         else
         {
             
-            try
-            {
-                var res = await requestSender.FetchNews(key: token);
-                //statusText = res;
-                posts = JsonSerializer.Deserialize<List<PostDto>>(res);
-                StateHasChanged();
-            }
-            catch (Exception ex)
-            {
-                statusText = "Возможно истек срок годности автороизации. Войдите заново.";
-                statusText += "\r\n" + ex.Message;
-                StateHasChanged();
-            }
+            statusText = token;
+            StateHasChanged();
         }
     }
 
