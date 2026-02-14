@@ -3,9 +3,9 @@
 
 <h3>Регистрация</h3>
 
-<input @bind-value="username" />
-<input type="email" @bind-value="@email" />
-<input type="password" @bind-value="@password" />
+<input placeholder="username" @bind-value="username" />
+<input placeholder="email" type="email" @bind-value="@email" />
+<input placeholder="пароль" type="password" @bind-value="@password" />
 <button @onclick="handleSubmit">Зарегистрироваться</button><br />
 <NavLink href="/login">Войти в существующий профиль</NavLink>
 <p>@statusText</p>

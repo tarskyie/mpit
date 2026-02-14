@@ -119,6 +119,7 @@ else
                 {
                     subjectsInput = string.Join(", ", tutor.Subjects);
                 }
+                statusText = profileJson;
             }
             else
             {
@@ -159,6 +160,7 @@ else
             if (response.IsSuccessStatusCode)
             {
                 statusText = "Профиль репетитора сохранён";
+                statusText += "\nОтправлено: " + json;
             }
             else
             {

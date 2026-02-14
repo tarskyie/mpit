@@ -1,0 +1,33 @@
+﻿@page "/become-a-tutor"
+
+@inject RequestSender requestSender
+
+<h3>Стать репетитором</h3>
+
+<input @bind-value="username" />
+<input type="email" @bind-value="@email" />
+<input type="password" @bind-value="@password" />
+<button @onclick="handleSubmit">Зарегистрироваться</button>
+<br />
+<NavLink href="/login">Войти в существующий профиль</NavLink>
+<p>@statusText</p>
+
+@code {
+    private string statusText = string.Empty;
+    private string password;
+    private string email;
+    private string username;
+
+    private async Task handleSubmit()
+    {
+        await Task.Delay(10);
+        bool res = await requestSender.RequestRegister(username, email, password, "tutor");
+        statusText = "Ошибка регистрации.";
+        if (res)
+        {
+            statusText = "Регистрация успешна";
+        }
+        StateHasChanged();
+    }
+}
+

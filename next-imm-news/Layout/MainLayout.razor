@@ -4,10 +4,29 @@
 @inject Blazored.LocalStorage.ILocalStorageService localStorageService
 @using System.Text.Json
 @inherits LayoutComponentBase
+
 <div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">My App</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/counter">Counter</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/fetchdata">Fetch Data</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
 
     <main>
         <article class="content px-4" style="flex: 1;">
@@ -52,14 +71,12 @@
             }
             else
             {
-                // Handle token refresh failure (e.g., log out the user)
                 await localStorageService.RemoveItemAsync("accessToken");
                 await localStorageService.RemoveItemAsync("refreshToken");
             }
         }
         catch (Exception ex)
         {
-            // Handle exceptions (e.g., network errors)
             Console.WriteLine($"Error refreshing token: {ex.Message}");
             statusText = ($"Error refreshing token: {ex.Message}");
         }
