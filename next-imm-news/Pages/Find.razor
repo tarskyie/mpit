@@ -1,0 +1,168 @@
+﻿@page "/find"
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@using System.Linq
+@inject RequestSender requestSender
+@inject HttpClient Http
+@inject Blazored.LocalStorage.ILocalStorageService localStorageService
+
+<h3>Найти репетитора</h3>
+
+<hr />
+
+<div class="row">
+    <div class="col-12 col-md-4 bg-dark-subtle">
+        <div class="mb-2">
+            <label>Мин. цена за час: <strong>@minPriceRange.ToString("0.##")₽</strong></label>
+            <input type="range" min="0" max="5000" step="1" @bind="minPriceRange" />
+        </div>
+
+        <div class="mb-2">
+            <label>Макс. цена за час: <strong>@maxPriceRange.ToString("0.##")₽</strong></label>
+            <input type="range" min="0" max="5000" step="1" @bind="maxPriceRange" />
+        </div>
+
+        <div class="mb-2">
+            <label>Предметы:</label>
+            <div>
+                @foreach (var s in availableSubjects)
+                {
+                    <label style="display:block;">
+                        <input type="checkbox" @onchange="(() => ToggleSubject(s))" checked="@selectedSubjects.Contains(s)" /> @s
+                    </label>
+                }
+            </div>
+            <input placeholder="Другие предметы через запятую." @bind="moreSubjectsInput" @bind:event="oninput" />
+        </div>
+
+        <button @onclick="SearchTutors" class="btn btn-primary">Найти</button>
+
+        @statusText
+    </div>
+
+    <div class="col-12 col-md-8">
+        @if (isLoading)
+        {
+            <p>Загрузка...</p>
+        }
+        else if (!string.IsNullOrEmpty(error))
+        {
+            <p class="text-danger">@error</p>
+        }
+        else if (results == null || !results.Any())
+        {
+            <p>Ничего не найдено.</p>
+        }
+        else
+        {
+            <div>
+                @foreach (var t in results)
+                {
+                    <div class="card mb-2 p-2">
+                        <strong class="card-title">@t.FirstName @t.LastName</strong><br />
+                        Цена за час: @((t.HourlyRate.HasValue) ? t.HourlyRate.Value.ToString("0.##") : "—")<br />
+                        Предметы: @((t.Subjects != null && t.Subjects.Any()) ? string.Join(", ", t.Subjects) : "—")
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    // slider-backed price values
+    decimal minPriceRange = 0;
+    decimal maxPriceRange = 5000;
+
+    // available subject options and the user's selection
+    List<string> availableSubjects = new List<string> { "математика", "информатика", "физика", "русский", "биология"};
+    HashSet<string> selectedSubjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    string moreSubjectsInput;
+
+    List<TutorDto> results;
+    bool isLoading = false;
+    string error;
+    string statusText;
+
+    class TutorDto
+    {
+        [JsonPropertyName("first_name")]
+        public string FirstName { get; set; }
+
+        [JsonPropertyName("last_name")]
+        public string LastName { get; set; }
+
+        [JsonPropertyName("subjects")]
+        public List<string> Subjects { get; set; }
+
+        // API uses "hourly_rate" (server) — accept null if missing
+        [JsonPropertyName("hourly_rate")]
+        public decimal? HourlyRate { get; set; }
+    }
+
+    void ToggleSubject(string s)
+    {
+        if (selectedSubjects.Contains(s))
+            selectedSubjects.Remove(s);
+        else
+            selectedSubjects.Add(s);
+    }
+
+    async Task SearchTutors()
+    {
+        isLoading = true;
+        error = null;
+        results = null;
+
+        try
+        {
+            var baseUrl = requestSender.url?.TrimEnd('/') + "/api/profile/tutor/list/";
+            var query = new List<string>();
+
+            // ensure ranges make sense
+            if (minPriceRange > maxPriceRange)
+            {
+                var tmp = minPriceRange;
+                minPriceRange = maxPriceRange;
+                maxPriceRange = tmp;
+            }
+
+            if (minPriceRange > 0)
+                query.Add($"min_hourly_rate={minPriceRange}");
+            if (maxPriceRange < 5000)
+                query.Add($"max_hourly_rate={maxPriceRange}");
+
+            if (selectedSubjects.Any() || !string.IsNullOrWhiteSpace(moreSubjectsInput))
+            {
+                var cleaned = string.Join(",", selectedSubjects);
+                cleaned += (string.IsNullOrWhiteSpace(moreSubjectsInput) ? "" : "," + moreSubjectsInput);
+                //statusText = cleaned;
+                query.Add($"subjects={Uri.EscapeDataString(cleaned)}");
+            }
+
+            var url = baseUrl + (query.Any() ? "?" + string.Join("&", query) : string.Empty);
+
+            results = await Http.GetFromJsonAsync<List<TutorDto>>(url);
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    async Task<bool> validateStudent()
+    {
+        string accessToken = await localStorageService.GetItemAsync<string>("accessToken");
+        if (accessToken == null)
+        {
+            return false;
+        }
+
+        return true;
+    }
+}

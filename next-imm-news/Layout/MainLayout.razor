@@ -2,62 +2,69 @@
 @inject RequestSender requestSender
 @inject HttpClient Http
 @inject Blazored.LocalStorage.ILocalStorageService localStorageService
+@inject IJSRuntime JSRuntime
 @using System.Text.Json
 @inherits LayoutComponentBase
 
-<div class="page">
+<div class="page d-flex flex-column min-vh-100">
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
         <div class="container-fluid">
-            <a class="navbar-brand" href="/">My App</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <a class="navbar-brand" href="/">Tutorland</a>
+            <button class="navbar-toggler" type="button" @onclick="ToggleNavbar"
+                    aria-controls="navbarNav"
+                    aria-expanded="@navbarExpanded" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav">
+            <div class="collapse navbar-collapse @(navbarExpanded ? "show" : "")" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
-                        <a class="nav-link" href="/">Home</a>
+                        <a class="nav-link" href="/" @onclick="CloseNavbar">Главная</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/counter">Counter</a>
+                        <a class="nav-link" href="/find" @onclick="CloseNavbar">Найти репетитора</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/fetchdata">Fetch Data</a>
+                        <a class="nav-link" href="/lessons" @onclick="CloseNavbar">Уроки</a>
                     </li>
                 </ul>
             </div>
         </div>
     </nav>
-
-    <main>
-        <article class="content px-4" style="flex: 1;">
+    <main class="flex-grow-1">
+        <article class="content px-3 px-md-4 py-3">
             @Body
         </article>
-        <div style="text-align: center;">
-            Тарский Иван
-        </div>
     </main>
+    <footer class="text-center py-3 bg-light mt-auto">
+        Тарский Иван
+    </footer>
 </div>
 
 @code {
     private string statusText;
+    private bool navbarExpanded = false;
+
+    private void ToggleNavbar()
+    {
+        navbarExpanded = !navbarExpanded;
+    }
+
+    private void CloseNavbar()
+    {
+        navbarExpanded = false;
+    }
 
     protected override async Task OnInitializedAsync()
     {
         string refreshToken = await localStorageService.GetItemAsync<string>("refreshToken");
         if (refreshToken == null)
-        {
             return;
-        }
-
         string url = $"{requestSender.url}/api/token/refresh/";
-
         var payload = new Dictionary<string, string>
         {
             { "refresh", refreshToken }
         };
-
         var content = new FormUrlEncodedContent(payload);
-
         try
         {
             var response = await Http.PostAsync(url, content);
@@ -78,7 +85,7 @@
         catch (Exception ex)
         {
             Console.WriteLine($"Error refreshing token: {ex.Message}");
-            statusText = ($"Error refreshing token: {ex.Message}");
+            statusText = $"Error refreshing token: {ex.Message}";
         }
     }
 }

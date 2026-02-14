@@ -12,7 +12,7 @@ namespace next_imm_news
 {
     public class RequestSender
     {
-        public string url = "http://localhost:8000";
+        public string url = "https://tutorland.onrender.com";
         private readonly HttpClient client;
         private string? accessToken;
 
