@@ -17,22 +17,50 @@
 
     @if (role == "репетитор")
     {
-        <h4>Редактировать профиль репетитора</h4>
+        <h4 class="mb-4">Редактировать профиль репетитора</h4>
 
-        <input @bind-value="tutor.FirstName" @bind-value:event="oninput" placeholder="Имя" />
-        <input @bind-value="tutor.LastName" @bind-value:event="oninput" placeholder="Фамилия" />
-        <input @bind-value="subjectsInput" @bind-value:event="oninput" placeholder="Предметы" />
+        <div class="mb-3">
+            <label for="firstName" class="form-label">Имя</label>
+            <input id="firstName" type="text" class="form-control" @bind-value="tutor.FirstName" @bind-value:event="oninput" placeholder="Имя" />
+        </div>
+
+        <div class="mb-3">
+            <label for="lastName" class="form-label">Фамилия</label>
+            <input id="lastName" type="text" class="form-control" @bind-value="tutor.LastName" @bind-value:event="oninput" placeholder="Фамилия" />
+        </div>
+
+        <div class="mb-3">
+            <label for="subjects" class="form-label">Предметы</label>
+            <input id="subjects" type="text" class="form-control" @bind-value="subjectsInput" @bind-value:event="oninput" placeholder="Предметы" />
+        </div>
+
+        <div class="mb-3">
+            <label for="hourlyRate" class="form-label">Почасовая ставка</label>
+            <input id="hourlyRate" type="number" step="0.01" class="form-control" @bind-value="tutor.HourlyRate" @bind-value:event="oninput" placeholder="Почасовая ставка" />
+        </div>
     }
     else
     {
-        <h4>Редактировать профиль ученика</h4>
+        <h4 class="mb-4">Редактировать профиль ученика</h4>
 
-        <input @bind-value="student.FirstName" @bind-value:event="oninput" placeholder="Имя" />
-        <input @bind-value="student.LastName" @bind-value:event="oninput" placeholder="Фамилия" />
-        <input @bind-value="student.GradeLevel" @bind-value:event="oninput" placeholder="Класс" />
+        <div class="mb-3">
+            <label for="firstName" class="form-label">Имя</label>
+            <input id="firstName" type="text" class="form-control" @bind-value="student.FirstName" @bind-value:event="oninput" placeholder="Имя" />
+        </div>
+
+        <div class="mb-3">
+            <label for="lastName" class="form-label">Фамилия</label>
+            <input id="lastName" type="text" class="form-control" @bind-value="student.LastName" @bind-value:event="oninput" placeholder="Фамилия" />
+        </div>
+
+        <div class="mb-3">
+            <label for="gradeLevel" class="form-label">Класс</label>
+            <input id="gradeLevel" type="text" class="form-control" @bind-value="student.GradeLevel" @bind-value:event="oninput" placeholder="Класс" />
+        </div>
     }
 
-    <button @onclick="SaveAsync">Сохранить</button>
+    <button class="btn btn-primary" @onclick="SaveAsync">Сохранить</button>
+
     <div class="alert">
         @statusText
     </div>
@@ -167,7 +195,11 @@ else
                 var subjects = subjectsInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 data["subjects"] = subjects;
             }
-
+                if (tutor.HourlyRate > 0)
+                {
+                    data["hourly_rate"] = tutor.HourlyRate;
+                }
+            
             var json = JsonSerializer.Serialize(data);
             var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
             var response = await httpClient.PostAsync(url + "/api/profile/tutor/", content);
@@ -235,8 +267,39 @@ else
 
         [JsonPropertyName("subjects")]
         public List<string> Subjects { get; set; }
-
-        [JsonPropertyName("hourly_rare")]
+        [JsonPropertyName("hourly_rate")]
+        [JsonConverter(typeof(DecimalJsonConverter))]
         public decimal HourlyRate { get; set; }
+    }
+
+    // Converter that accepts either a JSON number or a string containing a numeric value for decimal properties.
+    public class DecimalJsonConverter : JsonConverter<decimal>
+    {
+        public override decimal Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number)
+            {
+                return reader.GetDecimal();
+            }
+
+            if (reader.TokenType == JsonTokenType.String)
+            {
+                var s = reader.GetString();
+                if (string.IsNullOrEmpty(s))
+                    return 0m;
+
+                if (decimal.TryParse(s, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var d))
+                    return d;
+
+                throw new JsonException($"Unable to convert \"{s}\" to System.Decimal.");
+            }
+
+            throw new JsonException($"Unexpected token parsing decimal. Token: {reader.TokenType}");
+        }
+
+        public override void Write(Utf8JsonWriter writer, decimal value, JsonSerializerOptions options)
+        {
+            writer.WriteNumberValue(value);
+        }
     }
 }

@@ -4,11 +4,25 @@
 
 <h3>Стать репетитором</h3>
 
-<input placeholder="никнейм" @bind-value="username" />
-<input placeholder="email" type="email" @bind-value="@email" />
-<input placeholder="пароль" type="password" @bind-value="@password" />
-<button @onclick="handleSubmit">Зарегистрироваться</button>
-<br />
+<div>
+    <div class="mb-3">
+        <label for="username" class="form-label">Никнейм</label>
+        <input id="username" type="text" class="form-control" placeholder="никнейм" @bind-value="username" />
+    </div>
+
+    <div class="mb-3">
+        <label for="email" class="form-label">Email</label>
+        <input id="email" type="email" class="form-control" placeholder="email" @bind-value="@email" />
+    </div>
+
+    <div class="mb-3">
+        <label for="password" class="form-label">Пароль</label>
+        <input id="password" type="password" class="form-control" placeholder="пароль" @bind-value="@password" />
+    </div>
+
+    <button class="btn btn-primary" @onclick="handleSubmit">Зарегистрироваться</button>
+</div>
+
 <NavLink href="/login">Войти в существующий профиль</NavLink>
 <p>@statusText</p>
 

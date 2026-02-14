@@ -1,10 +1,53 @@
 ﻿@page "/"
 
-<h1>Главная страница</h1>
+<style>
+    body {
+        margin: 0;
+    }
 
-<div>
-    <NavLink href="/login">Login</NavLink>
-    <NavLink href="/register">Register</NavLink>
-    <NavLink href="/profile">Profile</NavLink>
-    <NavLink href="/become-a-tutor">Стать репетитором</NavLink>
+    .hero {
+        background: linear-gradient(90deg, #ffffff 0%, #e0218a 100%);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        text-align: center;
+    }
+
+    h1 {
+        font-size: clamp(1.8rem, 5vw, 3rem);
+        font-weight: 700;
+        color: #2d3748;
+        margin: 0 0 2rem 0;
+        max-width: 800px;
+        line-height: 1.3;
+    }
+
+    .btn-find {
+        background-color: #ff1493;
+        color: white;
+        padding: 0.75rem 2rem;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(255, 107, 157, 0.3);
+    }
+
+    .hero-image {
+        margin-top: 3rem;
+        max-width: 400px;
+        width: 100%;
+        height: auto;
+        filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.1));
+    }
+</style>
+
+<div class="hero">
+    <h1>Найди своего идеального репетитора вместе с нами</h1>
+    <a href="/find" class="btn btn-find">Найти</a>
+    <!--
+        <img class="hero-image" src="https://app.photoroom.com/u/edit/0c00d007-b00f-4567-9348-60fcb3a329ed" alt="a woman" />
+    -->
+    <img class="hero-image" src="https://www.pngplay.com/wp-content/uploads/1/Happy-Men-Royalty-Free-PNG-Photo.png" alt="a man" />
+    
 </div>

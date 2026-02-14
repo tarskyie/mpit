@@ -60,7 +60,7 @@
                 {
                     <div class="card mb-2 p-2">
                         <strong class="card-title">@t.FirstName @t.LastName</strong><br />
-                        Цена за час: @((t.HourlyRate.HasValue) ? t.HourlyRate.Value.ToString("0.##") : "—")<br />
+                        Цена за час: @((t.HourlyRate.HasValue) ? t.HourlyRate.Value.ToString("0.##") + "₽" : "—")<br />
                         Предметы: @((t.Subjects != null && t.Subjects.Any()) ? string.Join(", ", t.Subjects) : "—")
                     </div>
                 }

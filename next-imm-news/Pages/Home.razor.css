@@ -1,0 +1,9 @@
+﻿@media (max-width: 768px) {
+    .hero {
+        padding: 1.5rem;
+    }
+
+    .hero-image {
+        max-width: 300px;
+    }
+}

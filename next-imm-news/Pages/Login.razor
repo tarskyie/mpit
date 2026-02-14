@@ -5,10 +5,23 @@
 
 <h3>Войти</h3>
 
-<input placeholder="никнейм" @bind-value="@email" />
-<input placeholder="пароль" type="password" @bind-value="@password" />
-<button @onclick="handleSubmit">Войти</button><br />
-<NavLink href="/register">Создать новый профиль</NavLink>
+<div>
+    <div class="mb-3">
+        <label for="email" class="form-label">Никнейм</label>
+        <input id="email" type="text" class="form-control" placeholder="никнейм" @bind-value="@email" />
+    </div>
+
+    <div class="mb-3">
+        <label for="password" class="form-label">Пароль</label>
+        <input id="password" type="password" class="form-control" placeholder="пароль" @bind-value="@password" />
+    </div>
+
+    <button class="btn btn-primary" @onclick="handleSubmit">Войти</button>
+
+    <div class="mt-3">
+        <NavLink href="/register">Создать новый профиль</NavLink>
+    </div>
+</div>
 @statusText
 
 @code {
