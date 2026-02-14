@@ -5,8 +5,8 @@
 
 <h3>Войти</h3>
 
-<input type="email" @bind-value="@email" />
-<input type="password" @bind-value="@password" />
+<input placeholder="никнейм" @bind-value="@email" />
+<input placeholder="пароль" type="password" @bind-value="@password" />
 <button @onclick="handleSubmit">Войти</button><br />
 <NavLink href="/register">Создать новый профиль</NavLink>
 @statusText
@@ -33,6 +33,7 @@
         }
         await localStorageService.SetItemAsync("accessToken",accessToken);
         await localStorageService.SetItemAsync("refreshToken", refreshToken);
+        await localStorageService.SetItemAsync("username", email);
         //statusText = res;
         statusText = "Вход успешен.";
         navigationManager.NavigateTo("/profile");

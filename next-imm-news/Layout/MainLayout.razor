@@ -3,6 +3,7 @@
 @inject HttpClient Http
 @inject Blazored.LocalStorage.ILocalStorageService localStorageService
 @inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
 @using System.Text.Json
 @inherits LayoutComponentBase
 
@@ -24,8 +25,27 @@
                         <a class="nav-link" href="/find" @onclick="CloseNavbar">Найти репетитора</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link" href="/become-a-tutor" @onclick="CloseNavbar">Стать репетитором</a>
+                    </li>
+
+                    <li class="nav-item">
                         <a class="nav-link" href="/lessons" @onclick="CloseNavbar">Уроки</a>
                     </li>
+                    @if (string.IsNullOrEmpty(username))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" href="/login" @onclick="CloseNavbar">Войти</a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" href="/profile" @onclick="CloseNavbar">@username</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" @onclick="Logout">Выйти</a>
+                        </li>
+                    }
                 </ul>
             </div>
         </div>
@@ -43,6 +63,7 @@
 @code {
     private string statusText;
     private bool navbarExpanded = false;
+    private string username;
 
     private void ToggleNavbar()
     {
@@ -52,6 +73,15 @@
     private void CloseNavbar()
     {
         navbarExpanded = false;
+    }
+
+    private async Task Logout()
+    {
+        await localStorageService.RemoveItemAsync("accessToken");
+        await localStorageService.RemoveItemAsync("refreshToken");
+        await localStorageService.RemoveItemAsync("username");
+        username = null;
+        NavigationManager.NavigateTo("/");
     }
 
     protected override async Task OnInitializedAsync()
@@ -75,11 +105,14 @@
                 var accessToken = jsonDoc.RootElement.GetProperty("access").GetString();
                 await localStorageService.SetItemAsync("accessToken", accessToken);
                 statusText = accessToken;
+                // load username from local storage if available
+                username = await localStorageService.GetItemAsync<string>("username");
             }
             else
             {
                 await localStorageService.RemoveItemAsync("accessToken");
                 await localStorageService.RemoveItemAsync("refreshToken");
+                await localStorageService.RemoveItemAsync("username");
             }
         }
         catch (Exception ex)

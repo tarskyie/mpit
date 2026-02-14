@@ -4,9 +4,9 @@
 
 <h3>Стать репетитором</h3>
 
-<input @bind-value="username" />
-<input type="email" @bind-value="@email" />
-<input type="password" @bind-value="@password" />
+<input placeholder="никнейм" @bind-value="username" />
+<input placeholder="email" type="email" @bind-value="@email" />
+<input placeholder="пароль" type="password" @bind-value="@password" />
 <button @onclick="handleSubmit">Зарегистрироваться</button>
 <br />
 <NavLink href="/login">Войти в существующий профиль</NavLink>
